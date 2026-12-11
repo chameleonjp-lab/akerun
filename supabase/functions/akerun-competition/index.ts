@@ -6,6 +6,7 @@ const CONTRACT_VERSION = "akerun-play-v4";
 const MAX_REQUEST_BYTES = 256_000;
 const ALLOWED_ORIGINS = new Set([
   "https://chameleonjp-lab.github.io",
+  "https://chameleonjp.com",
   "http://localhost:3000",
   "http://localhost:5173",
 ]);
