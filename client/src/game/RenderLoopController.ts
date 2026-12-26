@@ -23,14 +23,19 @@ export function createRenderLoopController(
   let frameId: number | null = null;
   let lastTimestamp: number | null = null;
 
-  const tick = (timestamp: number) => {
-    if (!running) return;
-    const deltaSeconds = lastTimestamp === null
-      ? 0
-      : Math.min(0.25, Math.max(0, (timestamp - lastTimestamp) / 1000));
-    lastTimestamp = timestamp;
-    render(deltaSeconds);
-    if (running) frameId = target.requestAnimationFrame(tick);
+  let activeTick: ((timestamp: number) => void) | null = null;
+
+  const makeTick = () => {
+    const tick = (timestamp: number) => {
+      if (!running || activeTick !== tick) return;
+      const deltaSeconds = lastTimestamp === null
+        ? 0
+        : Math.min(0.25, Math.max(0, (timestamp - lastTimestamp) / 1000));
+      lastTimestamp = timestamp;
+      render(deltaSeconds);
+      if (running && activeTick === tick) frameId = target.requestAnimationFrame(tick);
+    };
+    return tick;
   };
 
   return {
@@ -38,11 +43,14 @@ export function createRenderLoopController(
       if (disposed || running) return;
       running = true;
       lastTimestamp = null;
+      const tick = makeTick();
+      activeTick = tick;
       frameId = target.requestAnimationFrame(tick);
     },
     stop: () => {
       if (!running) return;
       running = false;
+      activeTick = null;
       lastTimestamp = null;
       if (frameId !== null) {
         target.cancelAnimationFrame(frameId);
@@ -54,6 +62,7 @@ export function createRenderLoopController(
       disposed = true;
       if (running) {
         running = false;
+        activeTick = null;
         lastTimestamp = null;
         if (frameId !== null) {
           target.cancelAnimationFrame(frameId);
